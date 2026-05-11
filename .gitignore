@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# 虛擬環境
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 專案自動產生資料 (敏感/大型)
+sessions/
+captcha_images/
+
+# 系統檔案
+.DS_Store
+Thumbs.db

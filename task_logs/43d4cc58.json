@@ -1,0 +1,22 @@
+{
+  "id": "43d4cc58",
+  "name": "未命名任務",
+  "activity_url": "https://tixcraft.com/activity/detail/26_exotp",
+  "activity_index": 0,
+  "ticket_number": 1,
+  "area_name": "",
+  "area_price": 0,
+  "rule": "random",
+  "session_name": "default",
+  "mode": "selenium",
+  "status": "failed",
+  "logs": [
+    "[2026-05-08 13:15:19] ========================================",
+    "[2026-05-08 13:15:19] [Selenium Mode] 開始搶票任務: 未命名任務",
+    "[2026-05-08 13:15:19] ========================================",
+    "[2026-05-08 13:15:22] 發生錯誤: 找不到 Session: default",
+    "[2026-05-08 13:15:22] Traceback (most recent call last):\n  File \"C:\\Users\\lucas\\Desktop\\tix-master\\tix.py\", line 1179, in run\n    self.load_cookies()\n    ~~~~~~~~~~~~~~~~~^^\n  File \"C:\\Users\\lucas\\Desktop\\tix-master\\tix.py\", line 1140, in load_cookies\n    raise NoLoginError(f\"找不到 Session: {self.task.session_name}\")\ntix.NoLoginError: 找不到 Session: default\n"
+  ],
+  "created_at": 1778217318.0150414,
+  "updated_at": 1778217322.7292063
+}

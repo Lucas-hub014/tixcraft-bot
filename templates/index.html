@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TixCraft 搶票助手</title>
+<style>
+  :root { --primary:#2563eb; --primary-dark:#1d4ed8; --danger:#dc2626; --success:#16a34a; --bg:#f8fafc; }
+  * { box-sizing:border-box; }
+  body { font-family: system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; margin:0; background:var(--bg); color:#1f2937; }
+  header { background:#fff; border-bottom:1px solid #e2e8f0; padding:1rem 1.5rem; position:sticky; top:0; z-index:10; display:flex; align-items:center; justify-content:space-between; }
+  header h1 { margin:0; font-size:1.25rem; display:flex; align-items:center; gap:.5rem; }
+  .badge { background:#dbeafe; color:#1e40af; padding:.15rem .5rem; border-radius:999px; font-size:.75rem; font-weight:600; }
+  .container { max-width:1200px; margin:0 auto; padding:1.5rem; }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap:1.25rem; }
+  @media (max-width:900px){ .grid { grid-template-columns: 1fr; } }
+  .card { background:#fff; border-radius:.75rem; padding:1.25rem; box-shadow:0 1px 3px rgba(0,0,0,.06); border:1px solid #e2e8f0; }
+  .card h2 { margin-top:0; font-size:1.05rem; display:flex; align-items:center; gap:.4rem; }
+  label { display:block; margin:.7rem 0 .3rem; font-size:.88rem; color:#475569; font-weight:500; }
+  input, select { width:100%; padding:.55rem .7rem; border:1px solid #cbd5e1; border-radius:.45rem; font-size:.9rem; outline:none; transition:border .2s; }
+  input:focus, select:focus { border-color:var(--primary); }
+  button { padding:.55rem .9rem; border:none; border-radius:.45rem; cursor:pointer; font-size:.88rem; transition:filter .15s; }
+  button:hover { filter:brightness(.95); }
+  .btn-primary { background:var(--primary); color:#fff; }
+  .btn-danger { background:var(--danger); color:#fff; }
+  .btn-success { background:var(--success); color:#fff; }
+  .btn-secondary { background:#e2e8f0; color:#334155; }
+  .btn-group { display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.8rem; }
+  .tag { display:inline-block; padding:.2rem .55rem; border-radius:999px; font-size:.78rem; font-weight:600; }
+  .tag-idle { background:#f1f5f9; color:#475569; }
+  .tag-running { background:#dbeafe; color:#1e40af; }
+  .tag-success { background:#dcfce7; color:#166534; }
+  .tag-failed { background:#fee2e2; color:#991b1b; }
+  .tag-stopped { background:#fef3c7; color:#92400e; }
+  table { width:100%; border-collapse:collapse; font-size:.88rem; }
+  th, td { text-align:left; padding:.55rem .5rem; border-bottom:1px solid #e2e8f0; vertical-align:top; }
+  th { color:#64748b; font-weight:600; font-size:.8rem; text-transform:uppercase; letter-spacing:.02em; }
+  .log-box { background:#0b1220; color:#e2e8f0; font-family: ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; font-size:.82rem; padding:.8rem; border-radius:.5rem; height:320px; overflow:auto; white-space:pre-wrap; line-height:1.5; }
+  .hint { font-size:.82rem; color:#64748b; margin-top:.35rem; line-height:1.4; }
+  .session-list { display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.6rem; }
+  .session-item { background:#f1f5f9; padding:.4rem .65rem; border-radius:.4rem; font-size:.85rem; display:flex; align-items:center; gap:.4rem; border:1px solid #e2e8f0; }
+  .task-meta { font-size:.78rem; color:#64748b; }
+  .empty-state { text-align:center; padding:2rem; color:#94a3b8; font-size:.9rem; }
+  .status-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:.35rem; }
+  .dot-running { background:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,.25); animation:pulse 1.5s infinite; }
+  @keyframes pulse { 0%{opacity:1} 50%{opacity:.5} 100%{opacity:1} }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎫 TixCraft 搶票助手 <span class="badge">v1.0</span></h1>
+  <div style="font-size:.85rem;color:#64748b;">本工具僅供學術研究與個人使用</div>
+</header>
+<div class="container">
+
+<div class="grid">
+  <div>
+    <div class="card">
+      <h2>🔑 登入 Session 管理</h2>
+      <div id="sessionList" class="session-list"></div>
+      <div class="btn-group">
+        <button class="btn-primary" onclick="startFbLogin()">🌐 開啟瀏覽器 FB 登入</button>
+        <button class="btn-success" onclick="saveSession()">💾 儲存目前 Session</button>
+        <button class="btn-secondary" onclick="closeBrowser()">❌ 關閉瀏覽器</button>
+      </div>
+      <p class="hint">點選「開啟瀏覽器 FB 登入」後，請在彈出的 Chrome 視窗中點選 Facebook 登入按鈕並完成登入。登入成功後點選「儲存目前 Session」即可將 Cookie 記錄下來供搶票使用。</p>
+    </div>
+
+    <div class="card" style="margin-top:1.25rem;">
+      <h2>🎯 新增搶票任務</h2>
+      <label>任務名稱</label>
+      <input id="fName" placeholder="例如：五月天 5525 演唱會">
+      <label>活動網址</label>
+      <input id="fUrl" placeholder="https://tixcraft.com/activity/detail/19_XXXXX">
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:.6rem;">
+        <div>
+          <label>場次索引</label>
+          <input id="fIndex" type="number" value="0" min="0">
+        </div>
+        <div>
+          <label>購票張數</label>
+          <input id="fNum" type="number" value="1" min="1" max="4">
+        </div>
+      </div>
+      <label>目標區域名稱關鍵字 (可留空)</label>
+      <input id="fArea" placeholder="例如：紅2A、搖滾A區">
+      <label>目標區域價格 (可留空)</label>
+      <input id="fPrice" type="number" placeholder="例如：2880">
+      <label>區域選擇規則</label>
+      <select id="fRule">
+        <option value="random">隨機選擇</option>
+        <option value="highest">最高價優先</option>
+        <option value="lowest">最低價優先</option>
+        <option value="specific_name">依名稱關鍵字</option>
+        <option value="specific_price">依指定價格</option>
+      </select>
+      <label>執行模式</label>
+      <select id="fMode">
+        <option value="requests">⚡ Requests (快速，可能被擋)</option>
+        <option value="selenium">🌐 Selenium (穩定，較慢)</option>
+      </select>
+      
+      <label>付款方式</label>
+      <select id="fPayment">
+        <option value="ATM" selected>ATM 虛擬帳號 (自動點擊下一步)</option>
+        <option value="CreditCard">信用卡付款 (自動點擊下一步)</option>
+      </select>
+
+      <label>使用 Session</label>
+      <select id="fSession"></select>
+      <div class="btn-group">
+        <button class="btn-primary" onclick="createTask()">➕ 新增任務</button>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>📋 任務列表</h2>
+      <div id="taskTableWrap">
+        <table>
+          <thead><tr><th>任務</th><th>狀態</th><th>操作</th></tr></thead>
+          <tbody id="taskTable"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card" style="margin-top:1.25rem;">
+      <h2>📜 執行日誌 <span id="logTaskName" style="font-size:.78rem;color:#64748b;margin-left:.4rem;"></span></h2>
+      <div id="logBox" class="log-box">請選擇任務查看即時日誌...</div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+let currentLogTaskId = null;
+let evtSource = null;
+let pollTimer = null;
+
+async function api(path, opts={}){
+  const res = await fetch(path, {headers:{'Content-Type':'application/json'}, ...opts});
+  return res.json();
+}
+
+async function loadSessions(){
+  const data = await api('/api/sessions');
+  const el = document.getElementById('sessionList');
+  const sel = document.getElementById('fSession');
+  el.innerHTML = '';
+  sel.innerHTML = '';
+  if(!data.sessions.length){
+    el.innerHTML = '<span style="color:#94a3b8;font-size:.85rem;">尚無儲存的 Session</span>';
+  }
+  data.sessions.forEach(s=>{
+    const item = document.createElement('div');
+    item.className='session-item';
+    item.innerHTML = `<span>${s}</span><button onclick="delSession('${s}')" style="font-size:.7rem;padding:.1rem .35rem;border-radius:.25rem;background:#e2e8f0;border:none;cursor:pointer;">刪除</button>`;
+    el.appendChild(item);
+    const opt = document.createElement('option');
+    opt.value = s; opt.textContent = s;
+    sel.appendChild(opt);
+  });
+}
+
+async function delSession(name){
+  if(!confirm('確定刪除 Session「'+name+'」?')) return;
+  await api('/api/sessions/'+name, {method:'DELETE'});
+  loadSessions();
+}
+
+async function startFbLogin(){
+  const data = await api('/api/fb_login/start', {method:'POST'});
+  alert(data.success ? '瀏覽器已開啟，請在視窗中點選 Facebook 登入並完成登入流程' : '失敗: '+data.error);
+}
+
+async function saveSession(){
+  const name = prompt('請輸入 Session 名稱 (例如：我的帳號):', 'default');
+  if(!name) return;
+  const data = await api('/api/fb_login/save', {method:'POST', body:JSON.stringify({name})});
+  if(data.success){ alert('Session 已儲存: '+data.session_name); loadSessions(); }
+  else { alert('儲存失敗: '+(data.error||'未知錯誤')); }
+}
+
+async function closeBrowser(){
+  await api('/api/fb_login/close', {method:'POST'});
+}
+
+async function loadTasks(){
+  const data = await api('/api/tasks');
+  const tbody = document.getElementById('taskTable');
+  tbody.innerHTML = '';
+  if(!data.tasks.length){
+    document.getElementById('taskTableWrap').innerHTML = '<div class="empty-state">尚無任務，請從左側新增</div>';
+    return;
+  } else {
+    document.getElementById('taskTableWrap').innerHTML = '<table><thead><tr><th>任務</th><th>狀態</th><th>操作</th></tr></thead><tbody id="taskTable"></tbody></table>';
+  }
+  const newTbody = document.getElementById('taskTable');
+  data.tasks.forEach(t=>{
+    const tagClass = 'tag-'+t.status;
+    const dot = t.status==='running' ? '<span class="status-dot dot-running"></span>' : '';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>
+        <div><b>${escapeHtml(t.name)}</b></div>
+        <div class="task-meta">場次#${t.activity_index} / ${t.ticket_number}張 / ${t.rule} / ${t.mode}</div>
+        <div class="task-meta">${escapeHtml(t.activity_url).replace(/^https?:\/\//,'').substring(0,42)}...</div>
+      </td>
+      <td>${dot}<span class="tag ${tagClass}">${t.status}</span></td>
+      <td>
+        <div style="display:flex;gap:.35rem;flex-wrap:wrap;">
+          <button class="btn-primary" style="font-size:.78rem;padding:.25rem .5rem;" onclick="startTask('${t.id}')" ${t.status==='running'?'disabled style="opacity:.5"':''}>▶ 開始</button>
+          <button class="btn-danger" style="font-size:.78rem;padding:.25rem .5rem;" onclick="stopTask('${t.id}')" ${t.status!=='running'?'disabled style="opacity:.5"':''}>⏹ 停止</button>
+          <button class="btn-secondary" style="font-size:.78rem;padding:.25rem .5rem;" onclick="viewLog('${t.id}', '${escapeHtml(t.name)}')">📄 日誌</button>
+          <button class="btn-danger" style="font-size:.78rem;padding:.25rem .5rem;" onclick="delTask('${t.id}')">🗑</button>
+        </div>
+      </td>`;
+    newTbody.appendChild(tr);
+  });
+}
+
+function escapeHtml(text){
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+async function createTask(){
+  const body = {
+    name: document.getElementById('fName').value.trim() || '未命名任務',
+    activity_url: document.getElementById('fUrl').value.trim(),
+    activity_index: +document.getElementById('fIndex').value,
+    ticket_number: +document.getElementById('fNum').value,
+    area_name: document.getElementById('fArea').value.trim(),
+    area_price: +document.getElementById('fPrice').value || 0,
+    rule: document.getElementById('fRule').value,
+    mode: document.getElementById('fMode').value,
+    payment_method: document.getElementById('fPayment').value, // 抓取付款方式
+    session_name: document.getElementById('fSession').value || 'default',
+  };
+  if(!body.activity_url){ alert('請輸入活動網址'); return; }
+  const data = await api('/api/tasks', {method:'POST', body:JSON.stringify(body)});
+  if(data.success){ loadTasks(); }
+  else { alert('新增失敗: '+(data.error||'')); }
+}
+
+async function startTask(id){
+  const data = await api('/api/tasks/'+id+'/start', {method:'POST'});
+  if(!data.success){ alert(data.error||'啟動失敗'); return; }
+  loadTasks();
+  viewLog(id);
+}
+
+async function stopTask(id){
+  await api('/api/tasks/'+id+'/stop', {method:'POST'});
+  loadTasks();
+}
+
+async function delTask(id){
+  if(!confirm('確定刪除此任務?')) return;
+  await api('/api/tasks/'+id, {method:'DELETE'});
+  if(currentLogTaskId===id){ closeLog(); }
+  loadTasks();
+}
+
+function closeLog(){
+  if(evtSource){ evtSource.close(); evtSource=null; }
+  currentLogTaskId=null;
+  document.getElementById('logBox').textContent='請選擇任務查看即時日誌...';
+  document.getElementById('logTaskName').textContent='';
+}
+
+function viewLog(id, name){
+  closeLog();
+  currentLogTaskId = id;
+  const box = document.getElementById('logBox');
+  box.textContent = '';
+  document.getElementById('logTaskName').textContent = name ? '- '+name : '';
+
+  // 先載入歷史日誌
+  api('/api/tasks/'+id+'/logs').then(d=>{
+    if(d.logs && d.logs.length){
+      box.textContent = d.logs.join('\n') + '\n';
+      box.scrollTop = box.scrollHeight;
+    }
+  });
+
+  // 建立 SSE 連接即時更新
+  evtSource = new EventSource('/api/tasks/'+id+'/logs/stream');
+  evtSource.onmessage = e => {
+    box.textContent += e.data + '\n';
+    box.scrollTop = box.scrollHeight;
+  };
+  evtSource.addEventListener('end', () => {
+    box.textContent += '\n[日誌串流結束]\n';
+  });
+  evtSource.onerror = () => {
+    box.textContent += '\n[日誌連線中斷]\n';
+  };
+}
+
+loadSessions();
+loadTasks();
+if(pollTimer) clearInterval(pollTimer);
+pollTimer = setInterval(()=>{ loadSessions(); loadTasks(); }, 4000);
+</script>
+</body>
+</html>

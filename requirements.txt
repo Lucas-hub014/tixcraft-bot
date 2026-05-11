@@ -1,0 +1,7 @@
+flask
+requests
+lxml
+selenium
+pillow
+ddddocr
+webdriver-manager
